@@ -17,7 +17,6 @@
 package spew
 
 import (
-	"bytes"
 	"fmt"
 	"io"
 	"reflect"
@@ -190,8 +189,10 @@ func printHexPtr(w io.Writer, p uintptr) {
 		return
 	}
 
-	// Max uint64 is 16 bytes in hex + 2 bytes for '0x' prefix
-	buf := make([]byte, 18)
+	// Get buffer from pool to reduce allocations
+	bufPtr := getHexBuf()
+	buf := *bufPtr
+	defer putHexBuf(bufPtr)
 
 	// It's simpler to construct the hex string right to left.
 	base := uint64(16)
@@ -210,8 +211,7 @@ func printHexPtr(w io.Writer, p uintptr) {
 	buf[i] = '0'
 
 	// Strip unused leading bytes.
-	buf = buf[i:]
-	w.Write(buf)
+	w.Write(buf[i:])
 }
 
 // valuesSorter implements sort.Interface to allow a slice of reflect.Value
@@ -232,9 +232,13 @@ func newValuesSorter(values []reflect.Value, cs *ConfigState) sort.Interface {
 	}
 	if !cs.DisableMethods {
 		vs.strings = make([]string, len(values))
+		// Use pooled buffer to reduce allocations
+		b := getBuffer()
+		defer putBuffer(b)
+
 		for i := range vs.values {
-			b := bytes.Buffer{}
-			if !handleMethods(cs, &b, vs.values[i]) {
+			b.Reset()
+			if !handleMethods(cs, b, vs.values[i]) {
 				vs.strings = nil
 				break
 			}

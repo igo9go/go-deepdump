@@ -20,3 +20,16 @@ _cgo_export.*
 _testmain.go
 
 *.exe
+
+# IDE and editor folders
+.vscode/
+.idea/
+
+# Coverage files
+coverage.out
+*.cov
+profile.cov
+
+# OS files
+.DS_Store
+Thumbs.db

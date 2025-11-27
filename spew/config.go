@@ -98,6 +98,27 @@ type ConfigState struct {
 	// be spewed to strings and sorted by those strings.  This is only
 	// considered if SortKeys is true.
 	SpewKeys bool
+
+	// EnableColor enables ANSI color output for better readability.
+	// This is disabled by default for backward compatibility.
+	// Color output works best with dark terminal backgrounds.
+	EnableColor bool
+
+	// ColorScheme specifies the color scheme to use when EnableColor is true.
+	// If nil, DefaultColorScheme will be used.
+	ColorScheme *ColorScheme
+
+	// FieldFilter is an optional callback to filter struct fields.
+	// If provided, only fields for which the function returns true will be displayed.
+	FieldFilter FieldFilter
+
+	// TypeFilter is an optional callback to filter values by type.
+	// If provided, only values for which the function returns true will be displayed.
+	TypeFilter TypeFilter
+
+	// ValueTransformer is an optional callback to transform values before display.
+	// Useful for masking sensitive data or applying custom formatting.
+	ValueTransformer ValueTransformer
 }
 
 // Config is the active configuration of the top-level functions.
@@ -286,6 +307,9 @@ func (c *ConfigState) Sdump(a ...interface{}) string {
 // length with each argument converted to a spew Formatter interface using
 // the ConfigState associated with s.
 func (c *ConfigState) convertArgs(args []interface{}) (formatters []interface{}) {
+	if len(args) == 0 {
+		return nil
+	}
 	formatters = make([]interface{}, len(args))
 	for index, arg := range args {
 		formatters[index] = newFormatter(c, arg)

@@ -64,7 +64,8 @@ func (d *dumpState) indent() {
 		d.ignoreNextIndent = false
 		return
 	}
-	d.w.Write(bytes.Repeat([]byte(d.cs.Indent), d.depth))
+	// Use cached indentation for common depths to avoid repeated allocations
+	d.w.Write(getIndentBytes(d.cs.Indent, d.depth))
 }
 
 // unpackValue returns values inside of non-nil interfaces when possible.
